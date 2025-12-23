@@ -1,0 +1,11 @@
+# Object files
+*.o
+
+# Executables
+serveur_morse
+a.out
+traducteur
+
+# Editor temporary files
+*~
+*.swp

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morse Pro Converter</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .header { text-align: center; margin-bottom: 2rem; }
+        h1 { font-size: 1.5rem; margin: 0; color: var(--text); font-weight: 800; letter-spacing: -0.025em; }
+        
+        /* Sélecteur de mode stylé */
+        .mode-selector {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #64748b;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group { margin-bottom: 1.5rem; }
+        label { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 0.5rem; }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            resize: none;
+            font-size: 1.1rem;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            box-sizing: border-box;
+            transition: all 0.2s;
+            background: #fcfcfd;
+        }
+
+        textarea:focus { outline: none; border-color: var(--primary); background: white; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); }
+
+        .btn-translate {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-translate:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+        .result-area {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-radius: 16px;
+            border: 1px dashed #cbd5e1;
+        }
+
+        #resultat {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+            min-height: 1.5rem;
+        }
+
+        .copy-hint { font-size: 0.7rem; color: #94a3b8; margin-top: 0.5rem; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>Morse Pro</h1>
+    </div>
+
+    <div class="mode-selector">
+        <button id="btnToAlpha" class="mode-btn active" onclick="setMode('toAlphabet')">Morse ➔ Texte</button>
+        <button id="btnToMorse" class="mode-btn" onclick="setMode('toMorse')">Texte ➔ Morse</button>
+    </div>
+
+    <div class="input-group">
+        <label id="inputLabel">Code Morse</label>
+        <textarea id="userInput" placeholder=".... . .-.. .-.. ---"></textarea>
+    </div>
+
+    <button class="btn-translate" onclick="traduire()">Traduire maintenant</button>
+
+    <div class="result-area">
+        <label>Résultat</label>
+        <div id="resultat">---</div>
+        <span class="copy-hint">Traduction en temps réel par backend C</span>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'toAlphabet';
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('btnToAlpha').classList.toggle('active', mode === 'toAlphabet');
+        document.getElementById('btnToMorse').classList.toggle('active', mode === 'toMorse');
+        
+        const label = document.getElementById('inputLabel');
+        const input = document.getElementById('userInput');
+        
+        if (mode === 'toMorse') {
+            label.innerText = "Texte Alphabetique";
+            input.placeholder = "Tapez votre texte ici...";
+        } else {
+            label.innerText = "Code Morse";
+            input.placeholder = ".... . .-.. .-.. ---";
+        }
+    }
+
+    async function traduire() {
+        const input = document.getElementById('userInput').value.trim();
+        const resultDiv = document.getElementById('resultat');
+
+        if (!input) {
+            resultDiv.innerText = "Saisie vide...";
+            return;
+        }
+
+        resultDiv.style.opacity = "0.5";
+        
+        try {
+            const url = `http://localhost:8000/translate?msg=${encodeURIComponent(input)}&mode=${currentMode}`;
+            const response = await fetch(url);
+            const data = await response.text();
+            resultDiv.innerText = data;
+        } catch (e) {
+            resultDiv.innerText = "Serveur hors ligne";
+        } finally {
+            resultDiv.style.opacity = "1";
+        }
+    }
+</script>
+
+</body>
+</html>
